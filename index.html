@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniRed - Red Social Sencilla</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f4; color: #333; }
+        header { background-color: #6a0dad; color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; }
+        nav a, nav button { color: white; text-decoration: none; margin-left: 1rem; background: none; border: none; cursor: pointer; }
+        nav a:hover, nav button:hover { color: #ddd; }
+        main { max-width: 800px; margin: 2rem auto; padding: 1rem; }
+        .section { display: none; }
+        .active { display: block; }
+        .auth { text-align: center; max-width: 400px; margin: 5rem auto; }
+        form { display: flex; flex-direction: column; }
+        input, textarea, button { margin: 0.5rem 0; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #6a0dad; color: white; cursor: pointer; }
+        button:hover { background-color: #5a0b9a; }
+        .post { background: white; padding: 1rem; margin: 1rem 0; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .post-actions { margin-top: 0.5rem; }
+        .like-btn, .comment-btn { margin-right: 1rem; }
+        .edit-btn, .delete-btn { color: #ffffff; cursor: pointer; }
+        .comments { margin-top: 1rem; }
+        .comment { border-top: 1px solid #eee; padding: 0.5rem 0; }
+        /* Estilos para perfil tipo Twitter */
+        #profile { background: linear-gradient(to bottom, #f4f4f4, #e9ecef); padding: 2rem; border-radius: 10px; }
+        #profile-info { text-align: center; margin-bottom: 2rem; }
+        #avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid #6a0dad; margin-bottom: 1rem; }
+        #profile-stats { display: flex; justify-content: center; gap: 2rem; margin: 1rem 0; }
+        #profile-stats div { text-align: center; }
+        #bio { margin-top: 1rem; font-style: italic; }
+        @media (max-width: 600px) { header { flex-direction: column; } main { padding: 0.5rem; } #profile-stats { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>UniRed</h1>
+        <nav id="nav">
+            <a href="#" onclick="showSection('muro')">Muro</a>
+            <a href="#" onclick="showSection('profile')">Mi Perfil</a>
+            <button onclick="logout()">Cerrar Sesión</button>
+        </nav>
+    </header>
+    <main>
+        <!-- Sección de Login -->
+        <section id="login" class="section active">
+            <h1>Iniciar Sesión</h1>
+            <form id="login-form">
+                <input type="email" id="login-email" placeholder="Correo electrónico" required>
+                <input type="password" id="login-password" placeholder="Contraseña" required>
+                <button type="submit">Entrar</button>
+            </form>
+            <p>¿No tienes cuenta? <a href="#" onclick="showSection('register')">Regístrate</a></p>
+        </section>
+
+        <!-- Sección de Registro -->
+        <section id="register" class="section">
+            <h1>Crear Cuenta</h1>
+            <form id="register-form">
+                <input type="text" id="reg-name" placeholder="Nombre" required>
+                <input type="email" id="reg-email" placeholder="Correo electrónico" required>
+                <input type="password" id="reg-password" placeholder="Contraseña (mín. 6 caracteres)" required>
+                <button type="submit">Registrarse</button>
+            </form>
+            <p>¿Ya tienes cuenta? <a href="#" onclick="showSection('login')">Inicia sesión</a></p>
+        </section>
+
+        <!-- Sección del Muro -->
+        <section id="muro" class="section">
+            <section id="post-form">
+                <h2>Crear Publicación</h2>
+                <textarea id="post-text" placeholder="¿Qué estás pensando?"></textarea>
+                <button id="submit-post">Publicar</button>
+            </section>
+            <section id="posts">
+                <h2>Publicaciones</h2>
+                <div id="posts-list"></div>
+            </section>
+        </section>
+
+        <!-- Sección del Perfil (Mejorado tipo Twitter) -->
+        <section id="profile" class="section">
+            <section id="profile-info">
+                <img id="avatar" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiBmaWxsPSIjZGRkIi8+Cjx0ZXh0IHg9IjYwIiB5PSI2NSIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QXZhdGFyPC90ZXh0Pgo8L3N2Zz4=" alt="Avatar">
+                <h2 id="user-name"></h2>
+                <p id="user-email"></p>
+                <p id="bio">Bio: <span id="bio-text">Escribe algo sobre ti...</span></p>
+                <button onclick="editBio()">Editar Bio</button>
+                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+                <button onclick="document.getElementById('avatar-upload').click()">Cambiar Foto de Perfil</button>
+                <div id="profile-stats">
+                    <div><strong id="post-count">0</strong><br>Publicaciones</div>
+                    <div><strong id="follower-count">0</strong><br>Seguidores</div>
+                </div>
+            </section>
+            <section id="user-posts">
+                <h2>Mis Publicaciones</h2>
+                <div id="user-posts-list"></div>
+            </section>
+        </section>
+    </main>
+
+    <script>
+        // Funciones compartidas
+        function getCurrentUser() { return JSON.parse(localStorage.getItem('currentUser')); }
+        function setCurrentUser(user) { localStorage.setItem('currentUser', JSON.stringify(user)); }
+        function logout() { localStorage.removeItem('currentUser'); showSection('login'); }
+        function getPosts() { return JSON.parse(localStorage.getItem('posts')) || []; }
+        function savePosts(posts) { localStorage.setItem('posts', JSON.stringify(posts)); }
+        function getUsers() { return JSON.parse(localStorage.getItem('users')) || []; }
+        function saveUsers(users) { localStorage.setItem('users', JSON.stringify(users)); }
+
+        // Navegación entre secciones
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            if (sectionId === 'muro' || sectionId === 'profile') {
+                if (!getCurrentUser()) { showSection('login'); return; }
+                renderPosts();
+                if (sectionId === 'profile') renderProfile();
+            }
+        }
+
+        // Lógica de Login
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const users = getUsers();
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                setCurrentUser(user);
+                showSection('muro');
+            } else {
+                alert('Credenciales incorrectas');
+            }
+        });
+
+        // Lógica de Registro
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            if (!name || !email || !password || password.length < 6) {
+                alert('Todos los campos son obligatorios. Contraseña mín. 6 caracteres.');
+                return;
+            }
+            const users = getUsers();
+            if (users.find(u => u.email === email)) {
+                alert('El correo ya está registrado.');
+                return;
+            }
+            const newUser = { id: Date.now(), name, email, password, bio: 'Escribe algo sobre ti...', avatar: '', followers: 0 };
+            users.push(newUser);
+            saveUsers(users);
+            setCurrentUser(newUser);
+            showSection('muro');
+        });
+
+        // Lógica del Muro
+        function renderPosts() {
+            const currentUser = getCurrentUser();
+            const posts = getPosts();
+            const postsList = document.getElementById('posts-list');
+            postsList.innerHTML = '';
+            posts.forEach(post => {
+                const postEl = document.createElement('div');
+                postEl.className = 'post';
+                postEl.innerHTML = `
+                    <img src="${post.avatar || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGRkIi8+Cjx0ZXh0IHg9IjIwIiB5PSIyNSIgZm9udC1zaXplPSI4IiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5BPC90ZXh0Pgo8L3N2Zz4='}" alt="Avatar" style="width:40px; height:40px; border-radius:50%; margin-right:10px; vertical-align:middle;">
+                    <p><strong>${post.userName}</strong></p>
+                    <p>${post.text}</p>
+                    <p><small>${new Date(post.timestamp).toLocaleString()}</small></p>
+                    <div class="post-actions">
+                        <button class="like-btn" data-id="${post.id}">Like (${post.likes || 0})</button>
+                        <button class="comment-btn" data-id="${post.id}">Comentar</button>
+                        ${post.userId === currentUser.id ? `<button class="edit-btn" data-id="${post.id}">Editar</button> <button class="delete-btn" data-id="${post.id}">Borrar</button>` : ''}
+                    </div>
+                    <div class="comments" id="comments-${post.id}"></div>
+                `;
+                postsList.appendChild(postEl);
+            });
+        }
+
+        document.getElementById('submit-post').addEventListener('click', function() {
+            const currentUser = getCurrentUser();
+            const text = document.getElementById('post-text').value;
+            if (text) {
+                const posts = getPosts();
+                const newPost = { id: Date.now(), userId: currentUser.id, userName: currentUser.name, avatar: currentUser.avatar, text, timestamp: new Date().toISOString(), likes: 0, comments: [] };
+                posts.push(newPost);
+                savePosts(posts);
+                document.getElementById('post-text').value = '';
+                renderPosts();
+            }
+        });
+
+        document.getElementById('posts-list').addEventListener('click', function(e) {
+            const id = parseInt(e.target.dataset.id);
+            const posts = getPosts();
+            const post = posts.find(p => p.id === id);
+            if (e.target.classList.contains('like-btn')) {
+                post.likes = (post.likes || 0) + 1;
+                savePosts(posts);
+                renderPosts();
+            } else if (e.target.classList.contains('comment-btn')) {
+                const comment = prompt('Escribe un comentario:');
+                if (comment) {
+                    post.comments.push({ text: comment, user: getCurrentUser().name });
+                    savePosts(posts);
+                    renderPosts();
+                }
+            } else if (e.target.classList.contains('edit-btn')) {
+                const newText = prompt('Edita tu publicación:', post.text);
+                if (newText) {
+                    post.text = newText;
+                    savePosts(posts);
+                    renderPosts();
+                }
+            } else if (e.target.classList.contains('delete-btn')) {
+                if (confirm('¿Borrar publicación?')) {
+                    const updatedPosts = posts.filter(p => p.id !== id);
+                    savePosts(updatedPosts);
+                    renderPosts();
+                }
+            }
+        });
+
+        // Lógica del Perfil (Mejorado)
+        function renderProfile() {
+            const currentUser = getCurrentUser();
+            document.getElementById('user-name').textContent = currentUser.name;
+            document.getElementById('user-email').textContent = currentUser.email;
+            document.getElementById('bio-text').textContent = currentUser.bio || 'Escribe algo sobre ti...';
+            document.getElementById('avatar').src = currentUser.avatar || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiBmaWxsPSIjZGRkIi8+Cjx0ZXh0IHg9IjYwIiB5PSI2NSIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QXZhdGFyPC90ZXh0Pgo8L3N2Zz4=';
+            const posts = getPosts().filter(p => p.userId === currentUser.id);
+            document.getElementById('post-count').textContent = posts.length;
+            document.getElementById('follower-count').textContent = currentUser.followers || 0;
+            const userPostsList = document.getElementById('user-posts-list');
+            userPostsList.innerHTML = '';
+            posts.forEach(post => {
+                const postEl = document.createElement('div');
+                postEl.className = 'post';
+                postEl.innerHTML = `<p>${post.text}</p><p><small>${new Date(post.timestamp).toLocaleString()}</small></p>`;
+                userPostsList.appendChild(postEl);
+            });
+        }
+
+        // Editar Bio
+        function editBio() {
+            const currentUser = getCurrentUser();
+            const newBio = prompt('Edita tu bio:', currentUser.bio);
+            if (newBio !== null) {
+                currentUser.bio = newBio;
+                setCurrentUser(currentUser);
+                const users = getUsers();
+                const userIndex = users.findIndex(u => u.id === currentUser.id);
+                users[userIndex] = currentUser;
+                saveUsers(users);
+                renderProfile();
+            }
+        }
+
+        // Cambiar Foto de Perfil
+        document.getElementById('avatar-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const currentUser = getCurrentUser();
+                    currentUser.avatar = evt.target.result;
+                    setCurrentUser(currentUser);
+                    const users = getUsers();
+                    const userIndex = users.findIndex(u => u.id === currentUser.id);
+                    users[userIndex] = currentUser;
+                    saveUsers(users);
+                    renderProfile();
+                };  
+                reader.readAsDataURL(file);
+            }   
+        });
+    </script>
+</body>
+</html>
